@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T20:21:18+00:00",
+  "updated": "2026-12-25T21:57:30+00:00",
   "source": "laax.com + Netatmo",
   "lifts": {
     "open": 0,
@@ -15,13 +15,8 @@
     "mountain_cm": 140
   },
   "house": {
-    "heating": {
-      "on": null,
-      "state": null,
-      "target": null
-    },
-    "temp_c": 8.5,
-    "humidity": 79,
-    "co2_ppm": 928
+    "temp_c": null,
+    "humidity": null,
+    "co2_ppm": null
   }
 }
