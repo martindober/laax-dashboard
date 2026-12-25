@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-25T19:40:00+01:00",
-  "source": "Seed-Snapshot von laax.com, wird vom Update-Job ersetzt",
+  "updated": "2026-12-25T19:43:49+00:00",
+  "source": "laax.com + Netatmo",
   "lifts": {
     "open": 0,
     "total": 28,
@@ -15,7 +15,11 @@
     "mountain_cm": 140
   },
   "house": {
-    "heating": { "on": null, "state": null, "target": null },
+    "heating": {
+      "on": null,
+      "state": null,
+      "target": null
+    },
     "temp_c": null,
     "humidity": null,
     "co2_ppm": null
