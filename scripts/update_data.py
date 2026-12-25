@@ -109,6 +109,29 @@ def laax_lifts():
     return out
 
 
+# ------------------------------------------------------------- gatecam frame
+# The Laax Murschetg - Larnags gatecam (GB12, the gondola toward Curnius). Its
+# frame image lives on cdn.xplores.net under a per-frame hash, so there is no
+# stable URL. We read the detail page and take the current frame's hash.
+GATECAM_ID = "5989fa50-d47f-4d6c-88e6-382861e27de0"
+GATECAM_NAME = "Laax Murschetg (Larnags)"
+GATECAM_ALT = "1100 m"
+
+
+def gatecam_frame():
+    """Resolve the current gatecam frame URL. Returns None on any miss."""
+    try:
+        html = http("https://www.laax.com/en/webcams/" + GATECAM_ID,
+                    headers={"User-Agent": "Mozilla/5.0 LaaxDashboard"})
+    except Exception:
+        return None
+    m = re.search(r"webcam-frames/" + re.escape(GATECAM_ID) + r"/([0-9a-f]+)-", html)
+    if not m:
+        return None
+    return ("https://cdn.xplores.net/webcam-frames/" + GATECAM_ID + "/" +
+            m.group(1) + "-full.webp")
+
+
 # ------------------------------------------------------------------------ main
 def main():
     data = load_json(DATA, {})
@@ -134,6 +157,18 @@ def main():
             print("Netatmo credentials not set, house values left unchanged.", file=sys.stderr)
     except Exception as e:
         print("Netatmo step skipped:", e, file=sys.stderr)
+
+    # Larnags gatecam frame (keep the old frame if the lookup misses).
+    try:
+        url = gatecam_frame()
+        gate = data.get("gatecam") or {}
+        gate["name"] = GATECAM_NAME
+        gate["alt"] = GATECAM_ALT
+        if url:
+            gate["url"] = url
+        data["gatecam"] = gate
+    except Exception as e:
+        print("gatecam lookup skipped:", e, file=sys.stderr)
 
     data["updated"] = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
     data["source"] = "laax.com + Netatmo"

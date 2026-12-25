@@ -1,6 +1,7 @@
 /* LAAX home dashboard. Runs fully in the TV browser.
- * Live by itself: clock, weather (Open-Meteo), webcams (Roundshot).
- * From data.json (refreshed by the GitHub Action): lifts, snow, house climate.
+ * Live by itself: clock, weather (Open-Meteo), roundshot webcams.
+ * From data.json (refreshed by the GitHub Action): lifts, snow, house climate,
+ * and the Larnags gatecam frame (its URL changes per frame, so the job resolves it).
  */
 (function () {
   "use strict";
@@ -14,7 +15,6 @@
   var CAMS = [
     { id: 44, name: "Crap Sogn Gion Park", alt: "2202 m" },
     { id: 45, name: "Crap Sogn Gion Plaun", alt: "2228 m" },
-    { id: 49, name: "Vorab Gletscher", alt: "3018 m" },
     { id: 46, name: "Crap Masegn", alt: "2455 m" }
   ];
 
@@ -79,30 +79,39 @@
   }
 
   // --- Webcams -----------------------------------------------------------
+  function camTile(cls, name, alt, imgId) {
+    var el = document.createElement("div");
+    el.className = cls;
+    var img = document.createElement("img");
+    img.alt = name;
+    if (imgId) img.id = imgId;
+    el.appendChild(img);
+    var cap = document.createElement("div");
+    cap.className = "caption";
+    cap.innerHTML = "<b" + (imgId ? " id='" + imgId + "-name'" : "") + ">" + name +
+      "</b><span class='alt'" + (imgId ? " id='" + imgId + "-alt'" : "") + ">" + alt + "</span>";
+    el.appendChild(cap);
+    return { el: el, img: img };
+  }
   function buildCams() {
     var grid = $("cams");
     CAMS.forEach(function (cam) {
-      var el = document.createElement("div");
-      el.className = "cam";
-      var img = document.createElement("img");
-      img.alt = cam.name;
-      img.dataset.src = "https://laax.roundshot.com/cams/" + cam.id;
-      el.appendChild(img);
-      var cap = document.createElement("div");
-      cap.className = "caption";
-      cap.innerHTML = "<b>" + cam.name + "</b><span class='alt'>" + cam.alt + "</span>";
-      el.appendChild(cap);
-      grid.appendChild(el);
+      var t = camTile("cam round", cam.name, cam.alt);
+      t.img.dataset.src = "https://laax.roundshot.com/cams/" + cam.id;
+      grid.appendChild(t.el);
     });
+    // Fourth tile: the Larnags gatecam, URL supplied by data.json.
+    var g = camTile("cam", "Laax Murschetg", "1100 m", "cam-gate");
+    grid.appendChild(g.el);
   }
   function refreshCams() {
-    var imgs = document.querySelectorAll(".cam img");
+    var imgs = document.querySelectorAll(".cam.round img");
     for (var i = 0; i < imgs.length; i++) {
       imgs[i].src = imgs[i].dataset.src + "?t=" + Date.now();
     }
   }
 
-  // --- data.json (lifts, snow, house) ------------------------------------
+  // --- data.json (lifts, snow, house, gatecam) ---------------------------
   function co2Class(ppm) {
     if (ppm == null) return "off";
     if (ppm < 800) return "ok";
@@ -154,6 +163,12 @@
         h.temp_c != null ? Math.round(h.temp_c * 10) / 10 : null, "\u00b0C");
       setTile("tile-hum", humClass(h.humidity), h.humidity, "%");
       setTile("tile-co2", co2Class(h.co2_ppm), h.co2_ppm, "ppm");
+
+      var g = d.gatecam || {};
+      var gi = $("cam-gate");
+      if (gi && g.url) gi.src = g.url;
+      if (g.name && $("cam-gate-name")) $("cam-gate-name").textContent = g.name;
+      if (g.alt && $("cam-gate-alt")) $("cam-gate-alt").textContent = g.alt;
 
       var stamp = $("stamp");
       var ago = timeAgo(d.updated);
