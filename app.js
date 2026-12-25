@@ -150,13 +150,6 @@
         " cm \u00b7 Berg " + (snow.mountain_cm != null ? snow.mountain_cm : "-") + " cm";
 
       var h = d.house || {};
-      var heat = h.heating || {};
-      var ht = $("tile-heat");
-      ht.className = "tile " + (heat.on === true ? "ok" : heat.on === false ? "off" : "off");
-      ht.querySelector(".v").innerHTML = heat.state
-        ? heat.state + (heat.target != null ? " <small>Ziel " + heat.target + "\u00b0</small>" : "")
-        : "<small>keine Verbindung</small>";
-
       setTile("tile-temp", h.temp_c != null ? "ok" : "off",
         h.temp_c != null ? Math.round(h.temp_c * 10) / 10 : null, "\u00b0C");
       setTile("tile-hum", humClass(h.humidity), h.humidity, "%");

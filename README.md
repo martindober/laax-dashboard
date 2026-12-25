@@ -39,33 +39,24 @@ kept rather than showing something wrong. Tell me and I will adjust the parser.
 
 ## Part 3: House climate from Netatmo
 
-Your temperature, humidity and CO2 come from a Netatmo station (CO2 is the giveaway,
-only Netatmo measures it among the usual home brands). This needs a few one-time
-credentials. I never handle these, you enter them yourself.
+Your temperature, humidity and CO2 come from a Netatmo Healthy Home Coach. This
+needs a few one-time credentials. I never handle these, you enter them yourself.
 
 1. Go to `dev.netatmo.com`, sign in, **Create an app**. Note the **client ID**
    and **client secret**.
-2. On that app page use the **token generator**. Tick scope `read_station`
-   (and `read_thermostat` if you want heating state). Generate, and copy the
-   **refresh token**.
+2. On that app page use the **token generator**. Tick scope `read_homecoach`.
+   Generate, and copy the **refresh token**.
 3. In the GitHub repo: **Settings > Secrets and variables > Actions**, add:
    - `NETATMO_CLIENT_ID`
    - `NETATMO_CLIENT_SECRET`
    - `NETATMO_REFRESH_TOKEN`
-   - optional `NETATMO_MODULE_NAME` (the indoor module to read, if you have more than one)
-   - optional `NETATMO_HOME_ID` (turns on heating state via the Energy API)
+   - optional `NETATMO_MODULE_NAME` (the Home Coach to read, if you have more than one)
 4. Netatmo rotates the refresh token on each use. So the job can keep working,
    add one more secret `GH_PAT`: a fine grained personal access token limited to
    this repo with **Secrets: read and write**. The workflow uses it to store the
    new refresh token after each run. Skip this only if you refresh by hand.
 
 Once the secrets are in, the next run fills the house tiles with live readings.
-
-### If your heating is Tado, not Netatmo
-
-Netatmo covers temperature, humidity and CO2. If the heating itself is Tado or
-another system, tell me and I will add a second fetcher for the heating tile. The
-climate values stay on Netatmo either way.
 
 ## Alternative: run it on your Synology NAS
 

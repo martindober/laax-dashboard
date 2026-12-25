@@ -2,19 +2,17 @@
 """Refreshes data.json for the LAAX dashboard.
 
 Pulls:
-  - House climate (temperature, humidity, CO2) from a Netatmo station module.
-  - Optional heating state from Netatmo Energy (if NETATMO_HOME_ID is set).
+  - House climate (temperature, humidity, CO2) from a Netatmo Healthy Home Coach.
   - Best-effort open-lifts / snow numbers scraped from laax.com.
 
 Credentials come from environment variables (GitHub Actions secrets) or, when
 run on your own machine such as the Synology NAS, from a local token.json that
 this script keeps up to date (Netatmo rotates the refresh token on each use).
 
-Required for the house data:
+Required for the house data (token must have the read_homecoach scope):
   NETATMO_CLIENT_ID, NETATMO_CLIENT_SECRET, NETATMO_REFRESH_TOKEN
 Optional:
-  NETATMO_MODULE_NAME   name of the indoor module to read (else first indoor)
-  NETATMO_HOME_ID       enables heating state via the Energy API
+  NETATMO_MODULE_NAME   name of the Home Coach to read (else the first one)
 
 Nothing here prints secrets. If a step fails, the previous value is kept so the
 dashboard never shows invented numbers.
@@ -75,53 +73,23 @@ def netatmo_token():
 
 
 def netatmo_house(token):
-    """Read temperature, humidity and CO2 from the chosen indoor module."""
+    """Read temperature, humidity and CO2 from the Netatmo Healthy Home Coach.
+
+    The Home Coach uses its own endpoint (gethomecoachsdata) and the
+    read_homecoach scope, separate from the weather station.
+    """
     want = os.environ.get("NETATMO_MODULE_NAME")
-    raw = http("https://api.netatmo.com/api/getstationsdata",
+    raw = http("https://api.netatmo.com/api/gethomecoachsdata",
                headers={"Authorization": "Bearer " + token})
-    body = json.loads(raw).get("body", {})
-    devices = body.get("devices", [])
-    temp = hum = co2 = None
+    devices = json.loads(raw).get("body", {}).get("devices", [])
     for dev in devices:
-        # The main indoor unit measures CO2 directly.
-        candidates = [dev] + dev.get("modules", [])
-        for mod in candidates:
-            dd = mod.get("dashboard_data") or {}
-            name = mod.get("module_name") or mod.get("station_name") or ""
-            has_climate = "CO2" in dd or "Temperature" in dd
-            if not has_climate:
-                continue
-            if want and want.lower() not in name.lower():
-                continue
-            temp = dd.get("Temperature", temp)
-            hum = dd.get("Humidity", hum)
-            co2 = dd.get("CO2", co2)
-            if want:
-                return temp, hum, co2
-    return temp, hum, co2
-
-
-def netatmo_heating(token):
-    """Optional: heating state from the Netatmo Energy (thermostat) API."""
-    home_id = os.environ.get("NETATMO_HOME_ID")
-    if not home_id:
-        return None
-    raw = http("https://api.netatmo.com/api/homestatus?home_id=" +
-               urllib.parse.quote(home_id),
-               headers={"Authorization": "Bearer " + token})
-    home = json.loads(raw).get("body", {}).get("home", {})
-    on = None
-    target = None
-    for mod in home.get("modules", []):
-        if "boiler_status" in mod:
-            on = bool(mod.get("boiler_status"))
-    for room in home.get("rooms", []):
-        if room.get("therm_setpoint_temperature") is not None:
-            target = room.get("therm_setpoint_temperature")
-            break
-    if on is None:
-        return None
-    return {"on": on, "state": "Ein" if on else "Aus", "target": target}
+        name = dev.get("station_name") or dev.get("name") or dev.get("module_name") or ""
+        if want and want.lower() not in name.lower():
+            continue
+        dd = dev.get("dashboard_data") or {}
+        if "Temperature" in dd or "CO2" in dd:
+            return dd.get("Temperature"), dd.get("Humidity"), dd.get("CO2")
+    return None, None, None
 
 
 # ------------------------------------------------------------------- lift data
@@ -144,7 +112,7 @@ def laax_lifts():
 # ------------------------------------------------------------------------ main
 def main():
     data = load_json(DATA, {})
-    data.setdefault("house", {"heating": {}, "temp_c": None, "humidity": None, "co2_ppm": None})
+    data["house"] = {"temp_c": None, "humidity": None, "co2_ppm": None}
 
     # Mountain operations (keep old numbers if the scrape misses).
     try:
@@ -162,9 +130,6 @@ def main():
             data["house"]["temp_c"] = temp
             data["house"]["humidity"] = hum
             data["house"]["co2_ppm"] = co2
-            heat = netatmo_heating(token)
-            if heat is not None:
-                data["house"]["heating"] = heat
         else:
             print("Netatmo credentials not set, house values left unchanged.", file=sys.stderr)
     except Exception as e:
