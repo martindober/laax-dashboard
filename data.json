@@ -1,0 +1,23 @@
+{
+  "updated": "2026-12-25T19:40:00+01:00",
+  "source": "Seed-Snapshot von laax.com, wird vom Update-Job ersetzt",
+  "lifts": {
+    "open": 0,
+    "total": 28,
+    "note": "Heute geschlossen (Wetter)"
+  },
+  "pistes": {
+    "open_km": 0,
+    "total_km": 216
+  },
+  "snow": {
+    "valley_cm": 5,
+    "mountain_cm": 140
+  },
+  "house": {
+    "heating": { "on": null, "state": null, "target": null },
+    "temp_c": null,
+    "humidity": null,
+    "co2_ppm": null
+  }
+}

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LAAX Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="wrap">
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">LAAX</span>
+        <span class="sub">Zuhause und Berg</span>
+      </div>
+      <div class="clock">
+        <div class="time" id="time">--:--</div>
+        <div class="date" id="date">&nbsp;</div>
+      </div>
+    </header>
+
+    <div class="main">
+      <section class="cams" id="cams"><!-- webcams injected by app.js --></section>
+
+      <aside class="side">
+        <section class="panel">
+          <h2>Wetter</h2>
+          <div class="wx-pair">
+            <div class="wx" id="wx-valley">
+              <div class="place">Laax Dorf &middot; 1020 m</div>
+              <div class="temp">-&deg;</div>
+              <div class="cond">lädt…</div>
+              <div class="meta">&nbsp;</div>
+            </div>
+            <div class="wx" id="wx-mountain">
+              <div class="place">Crap Sogn Gion &middot; 2228 m</div>
+              <div class="temp">-&deg;</div>
+              <div class="cond">lädt…</div>
+              <div class="meta">&nbsp;</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Berg</h2>
+          <div class="ops">
+            <div class="stat">
+              <div class="k">Bergbahnen offen</div>
+              <div class="v" id="lifts-open">- <small>/ -</small></div>
+              <div class="note" id="lifts-note">&nbsp;</div>
+            </div>
+            <div class="stat">
+              <div class="k">Pisten offen</div>
+              <div class="v" id="pistes-open">- <small>/ 216 km</small></div>
+              <div class="note" id="snow-note">&nbsp;</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" style="display:flex;align-items:center;justify-content:center;">
+          <div style="text-align:center;color:var(--muted);font-size:1.0vw;line-height:1.6;">
+            Live Webcams und Wetter aktualisieren sich automatisch.<br>
+            Berg- und Hausdaten kommen aus <b>data.json</b>.
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="house">
+      <div class="label">Haus<br><span class="stamp" id="stamp">&nbsp;</span></div>
+      <div class="tile off" id="tile-heat">
+        <div class="k">Heizung</div>
+        <div class="v"><small>keine Verbindung</small></div>
+      </div>
+      <div class="tile off" id="tile-temp">
+        <div class="k">Temperatur</div>
+        <div class="v"><small>keine Verbindung</small></div>
+      </div>
+      <div class="tile off" id="tile-hum">
+        <div class="k">Luftfeuchtigkeit</div>
+        <div class="v"><small>keine Verbindung</small></div>
+      </div>
+      <div class="tile off" id="tile-co2">
+        <div class="k">CO2</div>
+        <div class="v"><small>keine Verbindung</small></div>
+      </div>
+    </footer>
+
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

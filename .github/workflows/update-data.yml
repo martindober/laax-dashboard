@@ -1,0 +1,60 @@
+name: Update dashboard data
+
+# Refreshes data.json and commits it back so GitHub Pages serves current numbers.
+# Lift and snow data need no credentials. House climate needs the Netatmo secrets.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch latest values
+        env:
+          NETATMO_CLIENT_ID: ${{ secrets.NETATMO_CLIENT_ID }}
+          NETATMO_CLIENT_SECRET: ${{ secrets.NETATMO_CLIENT_SECRET }}
+          NETATMO_REFRESH_TOKEN: ${{ secrets.NETATMO_REFRESH_TOKEN }}
+          NETATMO_MODULE_NAME: ${{ secrets.NETATMO_MODULE_NAME }}
+          NETATMO_HOME_ID: ${{ secrets.NETATMO_HOME_ID }}
+        run: python3 scripts/update_data.py
+
+      # Netatmo rotates the refresh token on every use. Save the new one back to
+      # the repo secret so the next run can authenticate. Needs a GH_PAT secret
+      # (a fine-grained token with Secrets: read and write on this repo).
+      - name: Rotate Netatmo refresh token
+        if: ${{ env.GH_PAT != '' }}
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          if [ -f scripts/token.json ]; then
+            NEW=$(python3 -c "import json;print(json.load(open('scripts/token.json'))['refresh_token'])")
+            if [ -n "$NEW" ]; then
+              printf '%s' "$NEW" | gh secret set NETATMO_REFRESH_TOKEN --body-file -
+              echo "Refresh token rotated."
+            fi
+          fi
+
+      - name: Commit if changed
+        run: |
+          rm -f scripts/token.json
+          if ! git diff --quiet -- data.json; then
+            git config user.name "laax-dashboard-bot"
+            git config user.email "bot@users.noreply.github.com"
+            git add data.json
+            git commit -m "data: refresh $(date -u +%FT%TZ)"
+            git push
+          else
+            echo "No change."
+          fi
