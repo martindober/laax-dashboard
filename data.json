@@ -1,27 +1,9 @@
 {
-  "updated": "2026-12-26T07:24:35+00:00",
-  "source": "laax.com + Netatmo",
-  "lifts": {
-    "open": 0,
-    "total": 28,
-    "note": "Heute geschlossen (Wetter)"
-  },
-  "pistes": {
-    "open_km": 0,
-    "total_km": 216
-  },
-  "snow": {
-    "valley_cm": 5,
-    "mountain_cm": 140
-  },
   "house": {
-    "temp_c": 19.2,
-    "humidity": 41,
-    "co2_ppm": 598
+    "temp_c": 21.9,
+    "humidity": 40,
+    "co2_ppm": 750
   },
-  "gatecam": {
-    "name": "Laax Murschetg (Larnags)",
-    "alt": "1100 m",
-    "url": "https://cdn.xplores.net/webcam-frames/5989fa50-d47f-4d6c-88e6-382861e27de0/cbadfd0ba6c4f2af5e93-full.webp"
-  }
+  "updated": "2026-12-26T10:31:56+00:00",
+  "source": "Netatmo Home Coach"
 }
