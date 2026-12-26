@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T03:25:23+00:00",
+  "updated": "2026-12-26T07:24:35+00:00",
   "source": "laax.com + Netatmo",
   "lifts": {
     "open": 0,
@@ -15,13 +15,13 @@
     "mountain_cm": 140
   },
   "house": {
-    "temp_c": 20.1,
-    "humidity": 43,
-    "co2_ppm": 757
+    "temp_c": 19.2,
+    "humidity": 41,
+    "co2_ppm": 598
   },
   "gatecam": {
     "name": "Laax Murschetg (Larnags)",
     "alt": "1100 m",
-    "url": "https://cdn.xplores.net/webcam-frames/5989fa50-d47f-4d6c-88e6-382861e27de0/5cf4fc83853590fa8005-full.webp"
+    "url": "https://cdn.xplores.net/webcam-frames/5989fa50-d47f-4d6c-88e6-382861e27de0/cbadfd0ba6c4f2af5e93-full.webp"
   }
 }
