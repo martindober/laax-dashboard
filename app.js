@@ -1,7 +1,8 @@
 /* LAAX home dashboard. Runs fully in the TV browser.
- * Live by itself: clock, weather (Open-Meteo), roundshot webcams.
- * From data.json (refreshed by the GitHub Action): lifts, snow, house climate,
- * and the Larnags gatecam frame (its URL changes per frame, so the job resolves it).
+ * Live by itself (no GitHub job needed): clock, weather (Open-Meteo),
+ * webcams (stable Roundshot / Weisse Arena image URLs), and lift status
+ * (xplores public API). Only the house climate comes from data.json, which
+ * the GitHub Action fills from Netatmo (that one needs a secret).
  */
 (function () {
   "use strict";
@@ -10,16 +11,19 @@
   var VALLEY = { name: "Laax Dorf", lat: 46.8103, lon: 9.2586, elev: 1020 };
   var MOUNTAIN = { name: "Crap Sogn Gion", lat: 46.834, lon: 9.216, elev: 2228 };
 
-  // Roundshot cams used by live.laax.com. The /cams/<id> URL redirects to the
-  // latest full image, so a cache-busting query gives us a fresh frame.
+  // Each camera has a stable "latest frame" URL, cache-busted on refresh.
   var CAMS = [
-    { id: 44, name: "Crap Sogn Gion Park", alt: "2202 m" },
-    { id: 45, name: "Crap Sogn Gion Plaun", alt: "2228 m" },
-    { id: 46, name: "Crap Masegn", alt: "2455 m" }
+    { url: "https://laax.roundshot.com/cams/44", name: "Crap Sogn Gion Park", alt: "2202 m" },
+    { url: "https://laax.roundshot.com/cams/45", name: "Crap Sogn Gion Plaun", alt: "2228 m" },
+    { url: "https://weissearena.azurewebsites.net/laaxlsb1.jpg", name: "Laax (Crap Sogn Gion)", alt: "Gate 1100 m" },
+    { url: "https://weissearena.azurewebsites.net/laaxgb12.jpg", name: "Laax Murschetg (Larnags)", alt: "Gate 1100 m" }
   ];
+
+  var LIFTS_API = "https://www.xplores.ch/api/public/resorts/laax/opening-hours?season=winter";
 
   var WEATHER_MS = 10 * 60 * 1000; // 10 min
   var CAM_MS = 3 * 60 * 1000;      // 3 min
+  var LIFTS_MS = 5 * 60 * 1000;    // 5 min
   var DATA_MS = 5 * 60 * 1000;     // 5 min
 
   // WMO weather codes to short German text.
@@ -79,39 +83,49 @@
   }
 
   // --- Webcams -----------------------------------------------------------
-  function camTile(cls, name, alt, imgId) {
-    var el = document.createElement("div");
-    el.className = cls;
-    var img = document.createElement("img");
-    img.alt = name;
-    if (imgId) img.id = imgId;
-    el.appendChild(img);
-    var cap = document.createElement("div");
-    cap.className = "caption";
-    cap.innerHTML = "<b" + (imgId ? " id='" + imgId + "-name'" : "") + ">" + name +
-      "</b><span class='alt'" + (imgId ? " id='" + imgId + "-alt'" : "") + ">" + alt + "</span>";
-    el.appendChild(cap);
-    return { el: el, img: img };
-  }
   function buildCams() {
     var grid = $("cams");
     CAMS.forEach(function (cam) {
-      var t = camTile("cam round", cam.name, cam.alt);
-      t.img.dataset.src = "https://laax.roundshot.com/cams/" + cam.id;
-      grid.appendChild(t.el);
+      var el = document.createElement("div");
+      el.className = "cam";
+      var img = document.createElement("img");
+      img.alt = cam.name;
+      img.dataset.src = cam.url;
+      el.appendChild(img);
+      var cap = document.createElement("div");
+      cap.className = "caption";
+      cap.innerHTML = "<b>" + cam.name + "</b><span class='alt'>" + cam.alt + "</span>";
+      el.appendChild(cap);
+      grid.appendChild(el);
     });
-    // Fourth tile: the Larnags gatecam, URL supplied by data.json.
-    var g = camTile("cam", "Laax Murschetg", "1100 m", "cam-gate");
-    grid.appendChild(g.el);
   }
   function refreshCams() {
-    var imgs = document.querySelectorAll(".cam.round img");
+    var imgs = document.querySelectorAll(".cam img");
     for (var i = 0; i < imgs.length; i++) {
-      imgs[i].src = imgs[i].dataset.src + "?t=" + Date.now();
+      imgs[i].src = imgs[i].dataset.src + (imgs[i].dataset.src.indexOf("?") >= 0 ? "&" : "?") + "t=" + Date.now();
     }
   }
 
-  // --- data.json (lifts, snow, house, gatecam) ---------------------------
+  // --- Lifts (live from the xplores public API) --------------------------
+  function loadLifts() {
+    fetch(LIFTS_API).then(function (r) { return r.json(); }).then(function (j) {
+      var lifts = j.lifts || [];
+      var open = 0, soon = 0;
+      lifts.forEach(function (l) {
+        if (l.status === "open") open++;
+        else if (l.status === "soon") soon++;
+      });
+      $("lifts-open").innerHTML = open + " <small>/ " + lifts.length + "</small>";
+      $("lifts-note").textContent = open === 0 ? "aktuell geschlossen" : "in Betrieb";
+      $("lifts-soon").textContent = soon;
+      var d = new Date();
+      $("lifts-stamp").textContent = "Stand " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+    }).catch(function () {
+      $("lifts-note").textContent = "Status nicht erreichbar";
+    });
+  }
+
+  // --- House climate (from data.json, filled by the Netatmo job) ----------
   function co2Class(ppm) {
     if (ppm == null) return "off";
     if (ppm < 800) return "ok";
@@ -146,37 +160,17 @@
   }
   function loadData() {
     fetch("data.json?t=" + Date.now()).then(function (r) { return r.json(); }).then(function (d) {
-      var lifts = d.lifts || {};
-      $("lifts-open").innerHTML = (lifts.open != null ? lifts.open : "-") +
-        " <small>/ " + (lifts.total != null ? lifts.total : "-") + "</small>";
-      $("lifts-note").textContent = lifts.note || "";
-
-      var snow = d.snow || {};
-      var pistes = d.pistes || {};
-      $("pistes-open").innerHTML = (pistes.open_km != null ? pistes.open_km : "-") +
-        " <small>/ " + (pistes.total_km != null ? pistes.total_km : 216) + " km</small>";
-      $("snow-note").textContent = "Schnee Tal " + (snow.valley_cm != null ? snow.valley_cm : "-") +
-        " cm \u00b7 Berg " + (snow.mountain_cm != null ? snow.mountain_cm : "-") + " cm";
-
       var h = d.house || {};
       setTile("tile-temp", h.temp_c != null ? "ok" : "off",
         h.temp_c != null ? Math.round(h.temp_c * 10) / 10 : null, "\u00b0C");
       setTile("tile-hum", humClass(h.humidity), h.humidity, "%");
       setTile("tile-co2", co2Class(h.co2_ppm), h.co2_ppm, "ppm");
-
-      var g = d.gatecam || {};
-      var gi = $("cam-gate");
-      if (gi && g.url) gi.src = g.url;
-      if (g.name && $("cam-gate-name")) $("cam-gate-name").textContent = g.name;
-      if (g.alt && $("cam-gate-alt")) $("cam-gate-alt").textContent = g.alt;
-
       var stamp = $("stamp");
       var ago = timeAgo(d.updated);
-      stamp.textContent = ago ? ("Daten " + ago) : "Daten: Zeit unbekannt";
+      stamp.textContent = ago ? ("Haus " + ago) : "";
       stamp.className = "stamp" + (ago && /Std/.test(ago) ? " stale" : "");
     }).catch(function () {
-      $("stamp").textContent = "data.json nicht gefunden";
-      $("stamp").className = "stamp stale";
+      $("stamp").textContent = "";
     });
   }
 
@@ -184,11 +178,13 @@
   buildCams();
   refreshCams();
   loadWeather();
+  loadLifts();
   loadData();
   tickClock();
 
   setInterval(tickClock, 15 * 1000);
   setInterval(refreshCams, CAM_MS);
   setInterval(loadWeather, WEATHER_MS);
+  setInterval(loadLifts, LIFTS_MS);
   setInterval(loadData, DATA_MS);
 })();
