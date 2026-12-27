@@ -1,9 +1,9 @@
 {
   "house": {
-    "temp_c": 20.5,
+    "temp_c": 21,
     "humidity": 41,
-    "co2_ppm": 812
+    "co2_ppm": 916
   },
-  "updated": "2026-12-27T00:08:52+00:00",
+  "updated": "2026-12-27T05:52:49+00:00",
   "source": "Netatmo Home Coach"
 }
